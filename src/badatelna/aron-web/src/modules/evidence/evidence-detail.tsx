@@ -211,6 +211,40 @@ export function EvidenceDetail({
     return detail.trim() === item.name.trim() ? undefined : detail;
   }, [item, configuration.nameDetailItem]);
 
+  // visibility of the order button; rules are alternatives, a rule matches
+  // when all its `exists` types are present and none of its `notExists` types
+  const canOrder = useMemo(() => {
+    if (!configuration.showOrders) {
+      return false;
+    }
+
+    const rules = (configuration.orderRules ?? []).concat(
+      // legacy option, each type is a standalone alternative
+      (configuration.orderItemTypes ?? []).map((type) => ({ exists: [type] }))
+    );
+
+    if (!rules.length) {
+      return true;
+    }
+
+    const types = new Set(
+      flatten(
+        (item?.parts ?? []).map((part: ApuPart) => part.items)
+      ).map(({ type }) => type)
+    );
+
+    return rules.some(
+      ({ exists = [], notExists = [] }) =>
+        exists.every((type) => types.has(type)) &&
+        !notExists.some((type) => types.has(type))
+    );
+  }, [
+    item,
+    configuration.showOrders,
+    configuration.orderRules,
+    configuration.orderItemTypes,
+  ]);
+
   const findRoot = useCallback((root?: ApuEntity): ApuEntity | undefined => {
     return root?.parent ? findRoot(root.parent) : root;
   }, []);
@@ -482,13 +516,7 @@ export function EvidenceDetail({
                           );
                         }}
                       />
-                      {configuration.showOrders &&
-                        (!configuration.orderItemTypes?.length ||
-                          item.parts?.some((part: ApuPart) =>
-                            part.items.some((partItem: ApuPartItem) =>
-                              configuration.orderItemTypes!.includes(partItem.type)
-                            )
-                          )) &&
+                      {canOrder &&
                         <AddToOrderButton
                           apuId={item?.id}
                           className={classNames(

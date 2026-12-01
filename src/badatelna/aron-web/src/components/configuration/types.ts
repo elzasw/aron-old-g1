@@ -108,8 +108,19 @@ export interface ConfigurationType {
   nameDetailItem?: string;
   showOrders?: boolean;
   orderItemTypes?: string[];
+  orderRules?: OrderRule[];
   favouritesSections?: FavouritesSection[];
   widerHomePage?: boolean;
   alternativeSearchStyle?: boolean;
   primaryColor?: PrimaryColor;
+}
+
+/**
+ * Condition under which an APU can be ordered. Rules are alternatives (OR).
+ * A rule matches when the APU has part items of all `exists` types
+ * and no part item of any `notExists` type.
+ */
+export interface OrderRule {
+  exists?: string[];
+  notExists?: string[];
 }

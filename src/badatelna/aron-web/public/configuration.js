@@ -130,6 +130,10 @@ var _configuration = {
   // hideDescriptionFor: ['ARCH_DESC'],
   // nameDetailItem: 'ARCH_DESC~UNIT_TITLE',
   // showOrders: false,
+  // orderItemTypes: ['STORAGE'], // orderable when any of the item types exists
+  // orderRules: [ // orderable when any rule matches (all `exists`, none of `notExists`)
+  //   { exists: ['STORAGE'], notExists: ['XYZ'] },
+  // ],
   // favouritesStyle: "TEXT",
   // devMode: false,
   // alternativeSearchType: true,
