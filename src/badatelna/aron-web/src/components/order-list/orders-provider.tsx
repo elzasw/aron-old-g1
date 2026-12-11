@@ -1,4 +1,4 @@
-import { createContext, PropsWithChildren, useContext, useState } from 'react';
+import { createContext, PropsWithChildren, useContext, useEffect, useState } from 'react';
 import { InstitutionInfo, OrderItemInfoEx, ZpusobZpristupneni, BadatelnaInfo } from './types';
 
 
@@ -27,25 +27,27 @@ export function useOrders() {
   return orders;
 }
 
-function useLocalStorage<T>(key: string){
+function localStorageEntry<T>(key: string) {
+  function load(): T | null {
+    try {
+      const stringValue = localStorage.getItem(key);
+      return stringValue ? (JSON.parse(stringValue) as T) : null;
+    } catch {
+      // unreadable or unavailable storage counts as no value, not an error page
+      return null;
+    }
+  }
+
   function store(value: T) {
     const stringValue = JSON.stringify(value);
     localStorage.setItem(key, stringValue);
-  }
-
-  function load() {
-    const stringValue = localStorage.getItem(key);
-    if (!stringValue) { return null;}
-
-    const value = JSON.parse(stringValue);
-    return value as T;
   }
 
   function clear() {
     localStorage.removeItem(key);
   }
 
-  return {store, load, clear}
+  return { load, store, clear };
 }
 
 export function getGroupName(institution: InstitutionInfo, badatelna?: BadatelnaInfo) {
@@ -60,24 +62,46 @@ interface OrdersState {
   groups: string[];
 }
 
-export function OrdersProvider({children}:PropsWithChildren<{}>) {
-  const { store, load, clear } = useLocalStorage<OrdersState>("orderItems");
+const ORDERS_STORAGE_KEY = 'orderItems';
 
-  const [state, setState] = useState<OrdersState>(() => {
-    const loadedState = load();
-    return {
-      orderItems: loadedState?.orderItems || [],
-      groups: loadedState?.groups || [],
-    };
-  });
+const ordersStorage = localStorageEntry<OrdersState>(ORDERS_STORAGE_KEY);
+
+function readStoredOrders(): OrdersState {
+  const storedState = ordersStorage.load();
+  return {
+    orderItems: storedState?.orderItems || [],
+    groups: storedState?.groups || [],
+  };
+}
+
+export function OrdersProvider({children}:PropsWithChildren<{}>) {
+  const [state, setState] = useState<OrdersState>(readStoredOrders);
   const { orderItems, groups } = state;
+
+  // The basket is shared by all tabs. The storage event fires only in the other tabs,
+  // so without it each tab would keep its own copy and overwrite the others' changes.
+  useEffect(() => {
+    function handleStorageChange(event: StorageEvent) {
+      const isLocalStorage = event.storageArea === localStorage;
+      const isOrdersKey =
+        event.key === ORDERS_STORAGE_KEY || event.key === null;
+      if (!isLocalStorage || !isOrdersKey) {
+        return;
+      }
+
+      setState(readStoredOrders());
+    }
+
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, []);
 
   // orderItems and groups must always be updated in a single setState call: React 17
   // does not batch updates triggered from async code (e.g. after an order is sent),
   // so two separate calls would produce a render with a torn, inconsistent state.
   function update(newState: OrdersState) {
     setState(newState);
-    store(newState);
+    ordersStorage.store(newState);
   }
 
   function addItem(itemInfo: OrderItemInfoEx) {
@@ -119,7 +143,7 @@ export function OrdersProvider({children}:PropsWithChildren<{}>) {
 
   function clearAll() {
     setState({ orderItems: [], groups: [] });
-    clear();
+    ordersStorage.clear();
   }
 
   function clearGroup(groupName: string) {
