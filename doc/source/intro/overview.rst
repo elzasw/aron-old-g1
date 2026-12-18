@@ -39,7 +39,7 @@ Komponenty
 
 Publikační systém je tvořen dvěma komponentami:
 
- - :ref:`ta_ta` - komponenta zajišťující přípravu dat pro publikaci a jejich vložení
+ - `Transformační agent <https://docs.lightcomp.cz/aron/transfagent/>`__ - komponenta zajišťující přípravu dat pro publikaci a jejich vložení
  - :ref:`ar` - publikační jádro zajišťující indexaci a poskytování dat uživatelům
 
 Následující schéma ukazuje příklad instalace aplikace na virtuální server a jednotlivé komponenty 

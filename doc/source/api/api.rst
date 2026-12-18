@@ -11,7 +11,8 @@ kapitolách.
 API je tvořeno sadou služeb:
  - Jádro - příjem dat
  - Jádro - management dat
- - Transformační agent - příjem požadavků
+ - `Transformační agent - příjem požadavků <https://docs.lightcomp.cz/aron/transfagent/1.x/api.html>`__
+   (popsáno v dokumentaci transformačního agenta)
 
 Výměnný datový formát pro zasílání informací o APU se označuje jako :ref:`APUX <api_apux>`.
   
@@ -20,4 +21,3 @@ Výměnný datový formát pro zasílání informací o APU se označuje jako :r
    apux.rst
    jadro-prijem.rst
    jadro-api.rst
-   transform-agent-api.rst
